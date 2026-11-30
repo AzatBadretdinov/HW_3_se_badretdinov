@@ -1,0 +1,214 @@
+{
+  "info": {
+    "name": "ВышBuild — ДЗ №3 по КПО",
+    "description": "Запросы к API Gateway. В двух запросах загрузки выберите соответствующий файл из examples. Выполняйте по порядку, чтобы сохранить submission_id для последующих запросов.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "assignment_id",
+      "value": "ДЗ-3"
+    },
+    {
+      "key": "submission_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Проверить Gateway",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Сдать непустой исходник",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/submissions",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Анна Иванова",
+              "type": "text"
+            },
+            {
+              "key": "assignment_id",
+              "value": "{{assignment_id}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "examples/passed/main.go"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('Результат проверки', () => { const result = pm.response.json(); pm.expect(result.status).to.eql('passed'); pm.expect(result.report.success).to.eql(true); });",
+              "pm.collectionVariables.set('submission_id', pm.response.json().submission.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Сдать файл без исходного кода",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/submissions",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Борис Петров",
+              "type": "text"
+            },
+            {
+              "key": "assignment_id",
+              "value": "{{assignment_id}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "examples/failed/readme.txt"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('Результат проверки', () => { const result = pm.response.json(); pm.expect(result.status).to.eql('failed'); pm.expect(result.report.success).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Посмотреть сдачу",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/submissions/{{submission_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Скачать артефакт",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/submissions/{{submission_id}}/artifact"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Файл возвращается вложением', () => pm.expect(pm.response.headers.get('Content-Disposition')).to.include('attachment'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Посмотреть отчёт",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/submissions/{{submission_id}}/report"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Отчёт соответствует сдаче', () => pm.expect(pm.response.json().submission_id).to.eql(pm.collectionVariables.get('submission_id')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Посмотреть сводку задания",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/assignments/{{assignment_id}}/reports"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Сводка содержит текущую сдачу', () => pm.expect(pm.response.json().items.some(item => item.submission.id === pm.collectionVariables.get('submission_id'))).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Повторно запросить проверку",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/submissions/{{submission_id}}/build"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Результат проверки', () => { const result = pm.response.json(); pm.expect(result.status).to.eql('passed'); pm.expect(result.report.success).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

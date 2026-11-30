@@ -1,0 +1,41 @@
+services:
+  store:
+    build:
+      context: .
+      dockerfile: Dockerfile.store
+    environment:
+      ADDR: ":8081"
+      DATA_DIR: "/data"
+    volumes:
+      - store-data:/data
+
+  analysis:
+    build:
+      context: .
+      dockerfile: Dockerfile.analysis
+    environment:
+      ADDR: ":8082"
+      DATA_DIR: "/data"
+      STORE_URL: "http://store:8081"
+    volumes:
+      - analysis-data:/data
+    depends_on:
+      - store
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    environment:
+      ADDR: ":8080"
+      STORE_URL: "http://store:8081"
+      ANALYSIS_URL: "http://analysis:8082"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - store
+      - analysis
+
+volumes:
+  store-data:
+  analysis-data:
